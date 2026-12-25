@@ -115,6 +115,8 @@
 
   .gpin { transform-origin: 50% 100%; transition: transform 180ms ease-out; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3)); }
   .gpin svg { display: block; }
+  .hub { width: 14px; height: 14px; border-radius: 50%; background: #1F1A1C; border: 2.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+  .hub-s { display: inline-block; width: 10px; height: 10px; border-width: 1.5px; }
   .gpin.hot { transform: scale(1.35); }
   .leaflet-popup-content { font: 14px/1.45 "DM Sans", sans-serif; color: var(--ink); }
   .leaflet-popup-content b { font-family: "Playfair Display", Georgia, serif; color: var(--berry); font-size: 16px; }
@@ -314,6 +316,9 @@ MORE.forEach(m => {
 
 let added = load(KEY_ADDED, []).map(p => Object.assign({ cu: "", dishes: [] }, p));
 let tried = load(KEY_TRIED, {});
+// Removed at Jenny's request, Dec 25, 2026
+const HIDE = new Set(["Lady Marmalade", "Roll This Way", "Sarang Kitchen", "Gyopo", "Takja BBQ"]);
+for (let i = base.length - 1; i >= 0; i--) if (HIDE.has(base[i].name)) base.splice(i, 1);
 const all = () => base.concat(added);
 const isTried = p => (p.id in tried ? tried[p.id] : !!p.triedDefault);
 const state = { kind: null, tried: null, cu: "", q: "", open: null };
@@ -391,12 +396,14 @@ function pinSvg(color, tried, w) {
 let map = null, layer = null; const markers = {};
 function initMap() {
   document.getElementById("legend").innerHTML =
-    `<span>${pinSvg(PIN_COLORS["Restaurant"], false, 12)}Restaurant</span><span>${pinSvg(PIN_COLORS["Thing to do"], false, 12)}Thing to do</span><span>${pinSvg("#8A6E7A", true, 12)}Tried</span>`;
+    `<span>${pinSvg(PIN_COLORS["Restaurant"], false, 12)}Restaurant</span><span>${pinSvg(PIN_COLORS["Thing to do"], false, 12)}Thing to do</span><span>${pinSvg("#8A6E7A", true, 12)}Tried</span><span><i class="hub hub-s"></i>Yonge &amp; College</span>`;
   if (!window.L) { document.querySelector(".mapbox").insertAdjacentHTML("beforeend", `<div class="mapnote">The map needs an internet connection to load.</div>`); return; }
   map = L.map("map", { scrollWheelZoom: false, zoomControl: false, preferCanvas: true, minZoom: 10, maxZoom: 18 }).setView(CENTER, 13);
   L.control.zoom({ position: "topright" }).addTo(map);
   map.attributionControl.setPrefix(false);
   layer = L.layerGroup().addTo(map);
+  // Black reference dot at Yonge & College, to judge distances
+  L.marker(CENTER, { zIndexOffset: 2000, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="hub" title="Yonge & College"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }) }).bindTooltip("Yonge & College", { direction: "top", offset: [0, -6] }).addTo(map);
   map.on("click", e => { if (state.pinFor) placePin([+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]); });
   drawBase();
 }
