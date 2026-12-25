@@ -3,30 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FCEEF2">
+<meta name="theme-color" content="#DDE1F4">
 <title>Jenny's Toronto Eats</title>
-<meta name="claude:search" content="A pink, illustrated guide to over 120 Toronto restaurants, bars and date-night activities, with a map of every place. Filter by restaurants or things to do, by tried or not tried, and by cuisine group, then open a card for best dishes and a booking link. Mark places with a heart once visited and add new ones. A personal restaurant wishlist and food map, like a saved-places list.">
+<meta name="claude:search" content="A lavender and hot-pink illustrated guide to over 120 Toronto restaurants, bars and date-night activities, with a map of every place. Filter by restaurants or things to do, by tried or not tried, and by cuisine group, then open a card for best dishes and a booking link. Mark places with a heart once visited and add new ones. A personal restaurant wishlist and food map, like a saved-places list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root {
-    --blush: #FCEEF2; --rose: #D94F84; --rose-dark: #A8336A; --berry: #6E2347;
-    --ink: #3D2B33; --muted: #8A6E7A; --peach: #F0956A; --peach-soft: #FDEBDD; --line: rgba(217, 79, 132, 0.18);
+    --page: oklch(91% 0.03 260); --text: oklch(26% 0.06 275); --hero: oklch(65% 0.22 350); --on-hero: oklch(98% 0.01 350);
+    --font-head: 'Syne', system-ui, sans-serif; --font-body: 'DM Sans', system-ui, sans-serif;
+    --blush: var(--page); --rose: var(--hero); --rose-dark: oklch(52% 0.2 350); --berry: var(--text);
+    --ink: var(--text); --muted: oklch(42% 0.05 275); --peach: #F0956A; --peach-soft: #FDEBDD; --line: oklch(26% 0.06 275 / 0.13);
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; color: var(--ink);
-    font: 14.5px/1.5 "DM Sans", "Segoe UI", system-ui, sans-serif;
-    background-color: var(--blush);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23E7A6BF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' opacity='0.55'%3E%3Cpath d='M30 20h24l-12 18zM42 38v18M34 56h16'/%3E%3Cpath d='M150 24c0 14 6 20 12 20s12-6 12-20zM162 44v16M154 60h16'/%3E%3Cpath d='M100 110c-6-8-18-2-12 8l12 12 12-12c6-10-6-16-12-8z'/%3E%3Cpath d='M28 150v34M24 150v10a4 4 0 0 0 8 0v-10M48 150c-6 4-6 16 0 18v16'/%3E%3Cpath d='M190 140c-8-6-16 2-8 8 8 6 16-2 8-8zM190 140c8-6 16 2 8 8-8 6-16-2-8-8zM190 148l-8 14M190 148l8 14'/%3E%3Cellipse cx='120' cy='210' rx='16' ry='6'/%3E%3Cpath d='M104 210c0-10 32-10 32 0M104 216c0 6 32 6 32 0'/%3E%3Ccircle cx='210' cy='70' r='5'/%3E%3Ccircle cx='222' cy='76' r='5'/%3E%3Cpath d='M210 65c2-8 8-12 14-12M222 71c0-6 2-12 2-18'/%3E%3C/g%3E%3C/svg%3E");
+    margin: 0; color: var(--ink); position: relative; min-height: 100dvh;
+    font: 14.5px/1.5 var(--font-body);
+    background-color: var(--page);
+    background-attachment: fixed;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23A9A4D8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' opacity='0.5'%3E%3Cpath d='M30 20h24l-12 18zM42 38v18M34 56h16'/%3E%3Cpath d='M150 24c0 14 6 20 12 20s12-6 12-20zM162 44v16M154 60h16'/%3E%3Cpath d='M100 110c-6-8-18-2-12 8l12 12 12-12c6-10-6-16-12-8z'/%3E%3Cpath d='M28 150v34M24 150v10a4 4 0 0 0 8 0v-10M48 150c-6 4-6 16 0 18v16'/%3E%3Cpath d='M190 140c-8-6-16 2-8 8 8 6 16-2 8-8zM190 140c8-6 16 2 8 8-8 6-16-2-8-8zM190 148l-8 14M190 148l8 14'/%3E%3Cellipse cx='120' cy='210' rx='16' ry='6'/%3E%3Cpath d='M104 210c0-10 32-10 32 0M104 216c0 6 32 6 32 0'/%3E%3Ccircle cx='210' cy='70' r='5'/%3E%3Ccircle cx='222' cy='76' r='5'/%3E%3Cpath d='M210 65c2-8 8-12 14-12M222 71c0-6 2-12 2-18'/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(in oklch 180deg, oklch(96% 0.02 250), oklch(87% 0.04 270));
   }
   a { color: inherit; }
+  .deco { position: absolute; inset: 0 0 auto 0; height: 460px; overflow: hidden; pointer-events: none; z-index: 0; }
+  .blob { position: absolute; top: -70px; left: -90px; width: 380px; height: 330px; border-radius: 58% 42% 63% 37% / 45% 55% 45% 55%;
+    background: conic-gradient(in oklch from 200deg, oklch(87% 0.09 350), oklch(89% 0.08 290), oklch(92% 0.07 220), oklch(93% 0.08 150), oklch(90% 0.08 60), oklch(87% 0.09 350)); opacity: 0.9; }
+  .disc { position: absolute; top: 26px; right: 7%; width: 150px; height: 150px; border-radius: 50%;
+    background: conic-gradient(from 25deg, #f7f8fc, #b7bccb, #ffffff, #9aa0b2, #eef0f6, #b2b7c6, #f7f8fc);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.75), inset 0 -12px 26px rgba(30,30,70,0.18), 0 14px 32px rgba(40,40,100,0.18); }
+  .disc::after { content: ""; position: absolute; inset: 41%; border-radius: 50%; background: var(--page); box-shadow: inset 0 2px 4px rgba(30,30,70,0.25); }
+  .wrap { position: relative; z-index: 1; }
   .wrap { max-width: 1320px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
-  h1 { text-align: center; font-family: "Playfair Display", Georgia, serif; font-weight: 600; color: var(--berry); font-size: clamp(30px, 4.5vw, 46px); line-height: 1.1; margin: 0 0 20px; text-wrap: balance; }
+  h1 { text-align: center; font-family: var(--font-head); font-weight: 600; letter-spacing: -0.02em; color: var(--text); font-size: clamp(32px, 5vw, 52px); line-height: 1.05; margin: 0 0 20px; text-wrap: balance; }
 
   .bar { display: grid; grid-template-columns: auto auto minmax(170px, 210px) minmax(0, 1fr); gap: 10px; align-items: center; max-width: 1040px; margin: 0 auto 22px; padding: 10px; background: rgba(255,255,255,0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 4px 18px rgba(168, 51, 106, 0.08); }
-  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 42px; padding: 3px; background: #F8E1E9; border-radius: 12px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 42px; padding: 3px; background: oklch(93% 0.025 265); border-radius: 12px; }
   .seg button { font: inherit; font-size: 14px; font-weight: 500; color: var(--berry); background: transparent; border: 0; border-radius: 9px; padding: 0 14px; cursor: pointer; white-space: nowrap; transition: background 160ms ease-out, box-shadow 160ms ease-out, color 160ms ease-out; }
   .seg button:active { transform: scale(0.97); }
   .seg button[aria-pressed="true"] { background: #fff; color: var(--rose-dark); font-weight: 600; box-shadow: 0 1px 4px rgba(110, 35, 71, 0.16); }
@@ -62,7 +73,7 @@
   .leaflet-control-attribution { font-size: 10px; background: rgba(255,255,255,0.7) !important; }
   .mapnote { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); }
 
-  h2 { font-family: "Playfair Display", Georgia, serif; font-weight: 600; color: var(--berry); font-size: 23px; margin: 4px 0 10px; }
+  h2 { font-family: var(--font-head); font-weight: 600; color: var(--berry); font-size: 23px; margin: 4px 0 10px; }
   h2 span { font-family: "DM Sans", sans-serif; font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; }
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 26px; }
 
@@ -71,7 +82,7 @@
   .tile.open { grid-column: 1 / -1; box-shadow: 0 8px 26px rgba(168, 51, 106, 0.16); border-color: rgba(217, 79, 132, 0.45); }
   .head { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; cursor: pointer; }
   .head .txt { flex: 1; min-width: 0; }
-  .name { font-family: "Playfair Display", Georgia, serif; font-size: 16.5px; font-weight: 600; color: var(--berry); line-height: 1.25; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .name { font-family: var(--font-head); font-size: 16.5px; font-weight: 600; color: var(--berry); line-height: 1.25; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cu { font-size: 12.5px; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cu b { color: var(--rose-dark); font-weight: 600; }
   .heart { flex: none; width: 34px; height: 34px; border-radius: 50%; font-size: 16px; line-height: 1; cursor: pointer; border: 1.5px solid var(--line); background: #fff; color: var(--rose); transition: all 160ms ease-out; display: grid; place-items: center; padding: 0; }
@@ -109,7 +120,7 @@
   .save { width: 100%; height: 50px; font-size: 16px; border-radius: 14px; margin-top: 16px; }
   .cancel { display: block; margin: 8px auto 0; font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 6px 12px; }
   dialog::backdrop { background: rgba(110, 35, 71, 0.25); backdrop-filter: blur(3px); }
-  dialog h3 { font-family: "Playfair Display", Georgia, serif; color: var(--berry); font-size: 24px; margin: 0 0 12px; }
+  dialog h3 { font-family: var(--font-head); color: var(--berry); font-size: 24px; margin: 0 0 12px; }
   label { display: block; font-size: 13px; font-weight: 600; color: var(--berry); margin: 10px 0 4px; }
   dialog input, dialog select { width: 100%; font: inherit; padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: #FFFBFC; color: var(--ink); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -122,7 +133,7 @@
   .hub-s { display: inline-block; width: 10px; height: 10px; border-width: 1.5px; }
   .gpin.hot { transform: scale(1.35); }
   .leaflet-popup-content { font: 14px/1.45 "DM Sans", sans-serif; color: var(--ink); }
-  .leaflet-popup-content b { font-family: "Playfair Display", Georgia, serif; color: var(--berry); font-size: 16px; }
+  .leaflet-popup-content b { font-family: var(--font-head); color: var(--berry); font-size: 16px; }
 
   @media (max-width: 1000px) {
     .layout { grid-template-columns: 1fr; }
@@ -134,6 +145,8 @@
     .select, .search { height: 44px; }
   }
   @media (max-width: 560px) {
+    .blob { width: 230px; height: 200px; top: -60px; left: -70px; }
+    .disc { width: 84px; height: 84px; top: 14px; right: 4%; }
     .wrap { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-top: calc(18px + env(safe-area-inset-top)); }
     h1 { font-size: 30px; margin-bottom: 14px; }
     .grid { grid-template-columns: 1fr; }
@@ -148,6 +161,7 @@
 </style>
 </head>
 <body>
+<div class="deco" aria-hidden="true"><span class="blob"></span><span class="disc"></span></div>
 <div class="wrap">
   <h1>Jenny's Toronto Eats</h1>
 
