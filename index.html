@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FCEEF2">
+<title>Toronto restaurants and things to do</title>
+<meta name="claude:search" content="A pink, illustrated guide to Toronto restaurants and date-night activities, with a map of every place. Filter by restaurants or things to do, by tried or not tried, and by cuisine group, then open a card for best dishes and a booking link. Mark places with a heart once visited and add new ones. A personal restaurant wishlist and food map, like a saved-places list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --blush: #FCEEF2; --rose: #D94F84; --rose-dark: #A8336A; --berry: #6E2347;
+    --ink: #3D2B33; --muted: #8A6E7A; --peach: #F0956A; --peach-soft: #FDEBDD; --line: rgba(217, 79, 132, 0.18);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink);
+    font: 14.5px/1.5 "DM Sans", "Segoe UI", system-ui, sans-serif;
+    background-color: var(--blush);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23E7A6BF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' opacity='0.55'%3E%3Cpath d='M30 20h24l-12 18zM42 38v18M34 56h16'/%3E%3Cpath d='M150 24c0 14 6 20 12 20s12-6 12-20zM162 44v16M154 60h16'/%3E%3Cpath d='M100 110c-6-8-18-2-12 8l12 12 12-12c6-10-6-16-12-8z'/%3E%3Cpath d='M28 150v34M24 150v10a4 4 0 0 0 8 0v-10M48 150c-6 4-6 16 0 18v16'/%3E%3Cpath d='M190 140c-8-6-16 2-8 8 8 6 16-2 8-8zM190 140c8-6 16 2 8 8-8 6-16-2-8-8zM190 148l-8 14M190 148l8 14'/%3E%3Cellipse cx='120' cy='210' rx='16' ry='6'/%3E%3Cpath d='M104 210c0-10 32-10 32 0M104 216c0 6 32 6 32 0'/%3E%3Ccircle cx='210' cy='70' r='5'/%3E%3Ccircle cx='222' cy='76' r='5'/%3E%3Cpath d='M210 65c2-8 8-12 14-12M222 71c0-6 2-12 2-18'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+  h1 { text-align: center; font-family: "Playfair Display", Georgia, serif; font-weight: 600; color: var(--berry); font-size: clamp(30px, 4.5vw, 46px); line-height: 1.1; margin: 0 0 20px; text-wrap: balance; }
+
+  .bar { display: grid; grid-template-columns: auto auto minmax(170px, 210px) minmax(0, 1fr); gap: 10px; align-items: center; max-width: 1040px; margin: 0 auto 22px; padding: 10px; background: rgba(255,255,255,0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 4px 18px rgba(168, 51, 106, 0.08); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 42px; padding: 3px; background: #F8E1E9; border-radius: 12px; }
+  .seg button { font: inherit; font-size: 14px; font-weight: 500; color: var(--berry); background: transparent; border: 0; border-radius: 9px; padding: 0 14px; cursor: pointer; white-space: nowrap; transition: background 160ms ease-out, box-shadow 160ms ease-out, color 160ms ease-out; }
+  .seg button:active { transform: scale(0.97); }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--rose-dark); font-weight: 600; box-shadow: 0 1px 4px rgba(110, 35, 71, 0.16); }
+  .select { font: inherit; font-weight: 500; font-size: 14px; width: 100%; height: 42px; padding: 0 32px 0 14px; border-radius: 12px; border: 1.5px solid var(--line); background-color: #fff; color: var(--berry); }
+  .select { cursor: pointer; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236E2347' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+  .select.on { background-color: var(--rose); color: #fff; border-color: var(--rose); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E"); }
+  .search { font: inherit; font-size: 14px; width: 100%; height: 42px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); -webkit-appearance: none; }
+  .fab { position: fixed; z-index: 1000; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); height: 56px; padding: 0 24px 0 20px; display: flex; align-items: center; gap: 8px; font: inherit; font-size: 15.5px; font-weight: 600; color: #fff; background: var(--berry); border: 0; border-radius: 999px; cursor: pointer; box-shadow: 0 10px 26px rgba(110, 35, 71, 0.35); transition: transform 140ms ease-out, background 160ms ease-out; }
+  .fab span { font-size: 24px; font-weight: 400; line-height: 1; margin-top: -2px; }
+  .fab:hover { background: var(--rose-dark); }
+  .fab:active { transform: scale(0.96); }
+  .add { font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; padding: 8px 17px; border-radius: 999px; border: 0; background: var(--berry); color: #fff; transition: transform 120ms ease-out, background 160ms ease-out; text-decoration: none; display: inline-block; }
+  .add:hover { background: var(--rose-dark); }
+  .add:active { transform: scale(0.97); }
+  :focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .mapbox { position: sticky; top: 16px; height: calc(100dvh - 32px); max-height: 820px; border-radius: 24px; overflow: hidden; border: 4px solid #fff; box-shadow: 0 10px 30px rgba(168, 51, 106, 0.15); background: #fff; }
+  #map { width: 100%; height: 100%; }
+  .legend { position: absolute; left: 12px; bottom: 12px; z-index: 500; background: rgba(255,255,255,0.96); border-radius: 12px; padding: 7px 12px; font-size: 12px; display: flex; gap: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .leaflet-bar { border: 0 !important; border-radius: 10px !important; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.18) !important; }
+  .leaflet-bar a { width: 34px !important; height: 34px !important; line-height: 34px !important; color: #555 !important; }
+  #map.vector { background: #F2EFE9; }
+  .pinning #map { cursor: crosshair; }
+  .pinbar { position: absolute; top: 12px; left: 12px; right: 56px; z-index: 600; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--berry); color: #fff; font-size: 13.5px; padding: 8px 8px 8px 14px; border-radius: 14px; box-shadow: 0 4px 14px rgba(110,35,71,0.3); }
+  .pinbar[hidden] { display: none; }
+  .pinbar button { font: inherit; font-size: 13px; border: 0; border-radius: 10px; padding: 6px 12px; background: rgba(255,255,255,0.2); color: #fff; cursor: pointer; }
+  .rlabel span { position: absolute; white-space: nowrap; font: 500 11px/1 "DM Sans", sans-serif; color: #6B6168; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
+  .toast { position: fixed; z-index: 1100; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); opacity: 0; pointer-events: none; max-width: min(420px, calc(100vw - 32px)); background: #3D2B33; color: #fff; font-size: 14px; padding: 11px 16px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); transition: opacity 200ms ease-out, transform 200ms ease-out; text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+  .leaflet-control-attribution { font-size: 10px; background: rgba(255,255,255,0.7) !important; }
+  .mapnote { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); }
+
+  h2 { font-family: "Playfair Display", Georgia, serif; font-weight: 600; color: var(--berry); font-size: 23px; margin: 4px 0 10px; }
+  h2 span { font-family: "DM Sans", sans-serif; font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 26px; }
+
+  .tile { background: #fff; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(168, 51, 106, 0.06); transition: box-shadow 180ms ease-out, border-color 180ms ease-out; }
+  .tile:hover { border-color: rgba(217, 79, 132, 0.4); }
+  .tile.open { grid-column: 1 / -1; box-shadow: 0 8px 26px rgba(168, 51, 106, 0.16); border-color: rgba(217, 79, 132, 0.45); }
+  .head { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; cursor: pointer; }
+  .head .txt { flex: 1; min-width: 0; }
+  .name { font-family: "Playfair Display", Georgia, serif; font-size: 16.5px; font-weight: 600; color: var(--berry); line-height: 1.25; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cu { font-size: 12.5px; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cu b { color: var(--rose-dark); font-weight: 600; }
+  .heart { flex: none; width: 34px; height: 34px; border-radius: 50%; font-size: 16px; line-height: 1; cursor: pointer; border: 1.5px solid var(--line); background: #fff; color: var(--rose); transition: all 160ms ease-out; display: grid; place-items: center; padding: 0; }
+  .heart:hover { border-color: var(--rose); }
+  .heart:active { transform: scale(0.9); }
+  .heart[aria-pressed="true"] { background: var(--rose); border-color: var(--rose); color: #fff; }
+
+  .body { padding: 0 16px 16px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 6px 24px; animation: fade 200ms ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .body p { margin: 0 0 8px; }
+  .label { font-size: 12px; font-weight: 600; color: var(--rose-dark); margin: 4px 0 4px; letter-spacing: 0.01em; }
+  .dishes { margin: 0 0 8px; padding-left: 18px; }
+  .dishes li { margin: 1px 0; }
+  .dishes li::marker { color: var(--rose); }
+  .price { color: var(--rose-dark); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .addr a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted rgba(138,110,122,0.6); }
+  .addr a:hover { color: var(--rose); }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: #FDE7EF; color: var(--rose-dark); margin: 0 6px 8px 0; }
+  .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+  .ghost { font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--berry); text-decoration: none; transition: border-color 160ms ease-out; }
+  .ghost:hover { border-color: var(--rose); }
+  .walkin { font-size: 13.5px; color: var(--rose-dark); font-weight: 500; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+
+  dialog { border: 0; border-radius: 24px; padding: 24px; width: min(440px, calc(100vw - 32px)); max-height: 92dvh; overflow: auto; color: var(--ink); box-shadow: 0 20px 60px rgba(110, 35, 71, 0.25); }
+  dialog .seg { margin-top: 2px; }
+  .more { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .more summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--rose-dark); list-style: none; padding: 4px 0; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more summary::before { content: "+ "; }
+  .more[open] summary::before { content: "− "; }
+  .save { width: 100%; height: 50px; font-size: 16px; border-radius: 14px; margin-top: 16px; }
+  .cancel { display: block; margin: 8px auto 0; font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 6px 12px; }
+  dialog::backdrop { background: rgba(110, 35, 71, 0.25); backdrop-filter: blur(3px); }
+  dialog h3 { font-family: "Playfair Display", Georgia, serif; color: var(--berry); font-size: 24px; margin: 0 0 12px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--berry); margin: 10px 0 4px; }
+  dialog input, dialog select { width: 100%; font: inherit; padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: #FFFBFC; color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  .formnote { font-size: 13px; color: var(--muted); margin: 8px 0 0; min-height: 1em; }
+
+  .gpin { transform-origin: 50% 100%; transition: transform 180ms ease-out; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3)); }
+  .gpin svg { display: block; }
+  .gpin.hot { transform: scale(1.35); }
+  .leaflet-popup-content { font: 14px/1.45 "DM Sans", sans-serif; color: var(--ink); }
+  .leaflet-popup-content b { font-family: "Playfair Display", Georgia, serif; color: var(--berry); font-size: 16px; }
+
+  @media (max-width: 1000px) {
+    .layout { grid-template-columns: 1fr; }
+    .mapbox { position: relative; top: 0; height: 340px; order: -1; border-radius: 20px; }
+  }
+  @media (max-width: 760px) {
+    .bar { grid-template-columns: 1fr 1fr; padding: 8px; gap: 8px; }
+    .bar .seg { grid-column: 1 / -1; height: 44px; }
+    .select, .search { height: 44px; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-top: calc(18px + env(safe-area-inset-top)); }
+    h1 { font-size: 30px; margin-bottom: 14px; }
+    .grid { grid-template-columns: 1fr; }
+    .body { grid-template-columns: 1fr; }
+    .mapbox { height: 300px; border-width: 3px; }
+    .search, .select, dialog input, dialog select { font-size: 16px; }
+    .actions .add, .actions .ghost { flex: 1 1 auto; text-align: center; }
+    dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 24px 24px 0 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); }
+    .fab { left: 50%; right: auto; transform: translateX(-50%); }
+    .fab:active { transform: translateX(-50%) scale(0.96); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Toronto restaurants &amp; things to do</h1>
+
+  <div class="bar">
+    <div class="seg" data-f="kind" role="group" aria-label="Type">
+      <button data-v="" aria-pressed="true">All</button>
+      <button data-v="Restaurant" aria-pressed="false">Restaurants</button>
+      <button data-v="Thing to do" aria-pressed="false">Things to do</button>
+    </div>
+    <div class="seg" data-f="tried" role="group" aria-label="Tried">
+      <button data-v="" aria-pressed="true">All</button>
+      <button data-v="yes" aria-pressed="false">♥ Tried</button>
+      <button data-v="no" aria-pressed="false">Not tried</button>
+    </div>
+    <select class="select" id="cuisine" aria-label="Cuisine"></select>
+    <input class="search" id="q" type="search" placeholder="Search" aria-label="Search">
+  </div>
+
+  <div class="layout">
+    <main id="list"></main>
+    <div class="mapbox">
+      <div id="map"></div>
+      <div class="pinbar" id="pinbar" hidden><span>Tap the map where <b></b> is</span><button type="button" id="pinCancel">Cancel</button></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+</div>
+
+<button class="fab" id="addBtn" aria-label="Add a place"><span>+</span> Add a place</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="dlg">
+  <form id="addForm" method="dialog">
+    <h3>Add a place</h3>
+    <div class="seg" id="fKindSeg" role="group" aria-label="Type">
+      <button type="button" data-v="Restaurant" aria-pressed="true">Restaurant</button>
+      <button type="button" data-v="Thing to do" aria-pressed="false">Thing to do</button>
+    </div>
+    <input type="hidden" id="fKind" value="Restaurant">
+    <label for="fName">Name</label>
+    <input id="fName" required maxlength="80" autocomplete="off" placeholder="e.g. Bar Raval">
+    <label for="fAddr">Address</label>
+    <input id="fAddr" required maxlength="140" autocomplete="off" placeholder="e.g. 505 College St">
+    <label for="fCu">Cuisine</label>
+    <input id="fCu" maxlength="30" list="cuList" autocomplete="off" placeholder="e.g. Italian, Japanese, Thai">
+    <datalist id="cuList"></datalist>
+    <details class="more">
+      <summary>More details (optional)</summary>
+      <label for="fWhat">What it is</label>
+      <input id="fWhat" maxlength="160" placeholder="e.g. Cosy tapas bar">
+      <label for="fDish">Dishes to try (separate with commas)</label>
+      <input id="fDish" maxlength="200">
+      <label for="fWeb">Website or booking link</label>
+      <input id="fWeb" type="url" placeholder="https://">
+    </details>
+    <p class="formnote" id="fNote"></p>
+    <button type="submit" class="add save" id="saveBtn">Save place</button>
+    <button type="button" class="cancel" id="cancelBtn">Cancel</button>
+  </form>
+</dialog>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const RAW = [{"n":"Milos","c":"Restaurant","t":"No","l":"330 Bay St","w":"Greek / Mediterranean seafood fine dining","web":"https://www.estiatoriomilos.com/location/toronto/","map":"https://www.google.com/maps/search/?api=1\u0026query=Milos%2C%20330%20Bay%20St%2C%20Toronto"},{"n":"Mademoiselle","c":"Restaurant","t":"Yes","l":"563 King St W","w":"Raw bar \u0026 grill — seafood, King West nightlife vibe","web":"http://mademoiselleto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Mademoiselle%2C%20563%20King%20St%20W%2C%20Toronto"},{"n":"Noyaa","c":"Restaurant","t":"Yes","l":"486 Front St W","w":"Mediterranean \u0026 Asian fusion","web":"https://www.noyaatoronto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Noyaa%2C%20486%20Front%20St%20W%2C%20Toronto"},{"n":"Silent H","c":"Restaurant","t":"No","l":"461 King St W","w":"Mexican restaurant \u0026 cocktail bar","web":"https://www.silenth.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Silent%20H%2C%20461%20King%20St%20W%2C%20Toronto"},{"n":"Kasa Moto","c":"Restaurant","t":"Yes","l":"115 Yorkville Ave","w":"Contemporary Japanese restaurant \u0026 lounge, rooftop terrace","web":"https://www.kasamoto.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Kasa%20Moto%2C%20115%20Yorkville%20Ave%2C%20Toronto"},{"n":"The Powder Room","c":"Restaurant","t":"No","l":"129 Yorkville Ave","w":"Cocktail bar / lounge in Yorkville","web":"https://powderroomyorkville.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=The%20Powder%20Room%2C%20129%20Yorkville%20Ave%2C%20Toronto"},{"n":"Soluna","c":"Restaurant","t":"No","l":"314 Queen St W","w":"Latin / Nikkei rooftop dining \u0026 cocktails","web":"http://www.solunatoronto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Soluna%2C%20314%20Queen%20St%20W%2C%20Toronto"},{"n":"Nobu","c":"Restaurant","t":"No","l":"25 Mercer St","w":"Japanese / sushi","web":"https://www.noburestaurants.com/toronto/nobu-toronto","map":"https://www.google.com/maps/search/?api=1\u0026query=Nobu%2C%2025%20Mercer%20St%2C%20Toronto"},{"n":"Louix Louis","c":"Restaurant","t":"Yes","l":"325 Bay St (31st floor, St. Regis)","w":"French restaurant \u0026 cocktail bar","web":"https://louixlouis.com/?scid=feed67b0-9a2f-4de1-8df6-114544116108","map":"https://www.google.com/maps/search/?api=1\u0026query=Louix%20Louis%2C%20325%20Bay%20St%20(31st%20floor%2C%20St.%20Regis)%2C%20Toronto"},{"n":"Akira Back","c":"Restaurant","t":"Yes","l":"80 Blue Jays Way","w":"Japanese / sushi","web":"https://akirabacktoronto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Akira%20Back%2C%2080%20Blue%20Jays%20Way%2C%20Toronto"},{"n":"Chubby\u0027s Jamaican Kitchen","c":"Restaurant","t":"No","l":"104 Portland St","w":"Jamaican / Caribbean","web":"http://chubbysjamaican.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Chubby\u0027s%20Jamaican%20Kitchen%2C%20104%20Portland%20St%2C%20Toronto"},{"n":"7 Paintings","c":"Thing to do","t":"No","l":"Canopy by Hilton Toronto Yorkville, 387 Bloor St E","w":"Immersive 7-course art dinner with projections \u0026 riddles — $189/person, Fri–Sat evenings","web":"https://www.7paintings.com/en/toronto","map":"https://www.google.com/maps/search/?api=1\u0026query=7%20Paintings%2C%20Canopy%20by%20Hilton%20Toronto%20Yorkville%2C%20387%20Bloor%20St%20E"},{"n":"Le Petit Chef","c":"Thing to do","t":"No","l":"1 Blue Jays Way","w":"Tiny animated chef cooks on your table (3D-projection dinner) — from $145/person, ~2 hrs","web":"https://lepetitchef.com/en/marriott-toronto","map":"https://www.google.com/maps/search/?api=1\u0026query=Le%20Petit%20Chef%2C%201%20Blue%20Jays%20Way%2C%20Toronto"},{"n":"The Ballroom Bowl Yorkville","c":"Thing to do","t":"No","l":"1 Bloor St E","w":"Fancy bowling with DJ, cocktails \u0026 dinner at your lane — $27.50/person incl. shoes","web":"https://www.theballroombowl.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=The%20Ballroom%20Bowl%20Yorkville%2C%201%20Bloor%20St%20E%2C%20Toronto"},{"n":"Secret Society","c":"Thing to do","t":"No","l":"291 Harbord St","w":"1920s murder mystery over a 3-course dinner — from $95/person","web":"https://secret-society.com/en/toronto","map":"https://www.google.com/maps/search/?api=1\u0026query=Secret%20Society%2C%20291%20Harbord%20St%2C%20Toronto"},{"n":"Sushi Okeya Kyujiro","c":"Thing to do","t":"No","l":"26 Bellair St #2f","w":"Hidden omakase behind a vending-machine entrance, theatrical dining show — from $180/person (lunch), Thu–Sun","web":"https://okeya.ca/toronto-reservation/","map":"https://www.google.com/maps/search/?api=1\u0026query=Sushi%20Okeya%20Kyujiro%2C%2026%20Bellair%20St%20%232f%2C%20Toronto"},{"n":"Onoir Toronto","c":"Thing to do","t":"No","l":"620 Church St, PH Level","w":"Dinner in total darkness — $40.90–$51.85/person, evening reservations daily","web":"http://www.onoirtoronto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Onoir%20Toronto%2C%20620%20Church%20St%2C%20PH%20Level"},{"n":"The Perfect Bite","c":"Thing to do","t":"No","l":"373 Queen St W","w":"Knives Out-inspired murder-mystery 4-course dinner with live actors — $169/person, select dates through Feb 2027","web":"https://www.secretcityadventures.com/the-perfect-bite","map":"https://www.google.com/maps/search/?api=1\u0026query=The%20Perfect%20Bite%2C%20373%20Queen%20St%20W%2C%20Toronto"},{"n":"Pottery Dream","c":"Thing to do","t":"No","l":"125 Danforth Ave, 2nd Floor","w":"Pottery-making class / date, ~2.5 hrs — $50/person","web":"https://www.potterydream.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Pottery%20Dream%2C%20125%20Danforth%20Ave%2C%202nd%20Floor%2C%20Toronto"},{"n":"Brasserie Côte","c":"Restaurant","t":"No","l":"400 Bloor St W (Annex)","w":"#1 in the “Top 10 Toronto restaurants for 2026” video — classic French brasserie, sister to Côte de Bœuf","web":"https://brasseriecote.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Brasserie%20C%C3%B4te%2C%20400%20Bloor%20St%20W%20(Annex)%2C%20Toronto"},{"n":"Bar Eugenie","c":"Restaurant","t":"No","l":"89 Harbord St (Harbord Village)","w":"#2 in the video — ingredient-driven restaurant \u0026 cocktail bar, seasonal share plates, wood-fired","web":"https://bareugenie.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Bar%20Eugenie%2C%2089%20Harbord%20St%20(Harbord%20Village)%2C%20Toronto"},{"n":"Takja BBQ","c":"Restaurant","t":"No","l":"962 College St","w":"#3 in the video — premium Korean BBQ, dry-aged meats grilled tableside","web":"https://www.takja.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Takja%20BBQ%2C%20962%20College%20St%2C%20Toronto"},{"n":"Gyopo","c":"Restaurant","t":"No","l":"1456 Dundas St W","w":"#4 in the video — Korean restaurant \u0026 makgeolli brewery / pocha, house-made rice wine on tap","web":"https://www.gyopobrewery.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Gyopo%2C%201456%20Dundas%20St%20W%2C%20Toronto"},{"n":"Tatsuro\u0027s","c":"Restaurant","t":"No","l":"1378 Queen St E (Leslieville)","w":"#5 in the video — Japanese-Italian daytime diner/brunch, wafu pasta, mochi waffles, shokupan toast (walk-in only)","web":"http://www.tatsuros.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Tatsuro\u0027s%2C%201378%20Queen%20St%20E%20(Leslieville)%2C%20Toronto"},{"n":"Pasta Privato","c":"Restaurant","t":"No","l":"11 Church St (inside Notte Ristorante)","w":"#6 in the video — intimate 24-seat handmade-pasta speakeasy, Wed–Sat evenings, reservations needed","web":"https://www.pastaprivato.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Pasta%20Privato%2C%2011%20Church%20St%20(inside%20Notte%20Ristorante)%2C%20Toronto"},{"n":"Conejo Negro","c":"Restaurant","t":"No","l":"838 College St","w":"#7 in the video — Caribbean / Creole / Latin fusion, Michelin Bib Gourmand","web":"http://conejonegrotoronto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Conejo%20Negro%2C%20838%20College%20St%2C%20Toronto"},{"n":"Woodlyns","c":"Restaurant","t":"No","l":"947 Eglinton Ave W (Humewood-Cedarvale)","w":"#8 in the video — Chinese-Jewish neighbourhood restaurant (matzo ball wonton soup, pastrami sandwich)","web":"http://woodlyns.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Woodlyns%2C%20947%20Eglinton%20Ave%20W%20(Humewood-Cedarvale)%2C%20Toronto"},{"n":"Bellis","c":"Restaurant","t":"No","l":"561 Bloor St W (Annex, Nomas Hotel)","w":"#9 in the video — Japanese-Italian café \u0026 dining bar, cocktails and late-night pasta","web":"https://www.bellistoronto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Bellis%2C%20561%20Bloor%20St%20W%20(Annex%2C%20Nomas%20Hotel)%2C%20Toronto"},{"n":"Casa Rubia","c":"Restaurant","t":"No","l":"293 Palmerston Ave (Little Italy)","w":"#10 in the video — northern Spanish / Galician wood-fired dining from the Bar Raval team","web":"https://www.thisiscasarubia.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Casa%20Rubia%2C%20293%20Palmerston%20Ave%20(Little%20Italy)%2C%20Toronto"},{"n":"ANIML","c":"Restaurant","t":"No","l":"420A Wellington St W (King West)","w":"70s-glam steakhouse \u0026 cocktail den — dry-aged steaks and wagyu","web":"https://animlsteakhouse.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=ANIML%2C%20420A%20Wellington%20St%20W%20(King%20West)%2C%20Toronto"},{"n":"Myth","c":"Restaurant","t":"Yes","l":"522 King St W (King West)","w":"Upscale Greek / Mediterranean, Mykonos-style dining that turns into nightlife","web":"https://mythrestaurant.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Myth%2C%20522%20King%20St%20W%20(King%20West)%2C%20Toronto"},{"n":"Restaurant Pearl Morissette","c":"Restaurant","t":"No","l":"⚠️ 3953 Jordan Rd, Lincoln","w":"⚠️ Outside Toronto (Lincoln) — Two Michelin stars (2026 Guide) — Contemporary","web":"http://restaurantpearlmorissette.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Restaurant%20Pearl%20Morissette%2C%203953%20Jordan%20Rd%2C%20Lincoln"},{"n":"aKin","c":"Restaurant","t":"No","l":"51 Colborne St","w":"One Michelin star (2026 Guide) — Asian / Contemporary","web":"http://www.akintoronto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=aKin%2C%2051%20Colborne%20St%2C%20Toronto"},{"n":"Alo","c":"Restaurant","t":"No","l":"3rd Floor, 163 Spadina Ave","w":"One Michelin star (2026 Guide) — Contemporary / French","web":"https://alorestaurant.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Alo%2C%203rd%20Floor%2C%20163%20Spadina%20Ave%2C%20Toronto"},{"n":"DaNico","c":"Restaurant","t":"No","l":"440 College St","w":"One Michelin star (2026 Guide) — Italian / Contemporary","web":"https://www.danicotoronto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=DaNico%2C%20440%20College%20St%2C%20Toronto"},{"n":"Don Alfonso 1890","c":"Restaurant","t":"No","l":"The Westin Harbour Castle, 1 Harbour Sq","w":"One Michelin star (2026 Guide) — Italian","web":"https://www.donalfonsotoronto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Don%20Alfonso%201890%2C%20The%20Westin%20Harbour%20Castle%2C%201%20Harbour%20Sq%2C%20Toronto"},{"n":"Edulis","c":"Restaurant","t":"No","l":"169 Niagara St","w":"One Michelin star (2026 Guide) — Mediterranean","web":"http://www.edulisrestaurant.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Edulis%2C%20169%20Niagara%20St%2C%20Toronto"},{"n":"Enigma Yorkville","c":"Restaurant","t":"No","l":"23 Saint Thomas St","w":"One Michelin star (2026 Guide) — Contemporary","web":"https://www.enigmayorkville.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Enigma%20Yorkville%2C%2023%20Saint%20Thomas%20St%2C%20Toronto"},{"n":"Kaiseki Yu-zen Hashimoto","c":"Restaurant","t":"No","l":"6 Sakura Way","w":"One Michelin star (2026 Guide) — Japanese kaiseki","web":"https://www.kaiseki.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Kaiseki%20Yu-zen%20Hashimoto%2C%206%20Sakura%20Way%2C%20Toronto"},{"n":"Kappo Sato","c":"Restaurant","t":"No","l":"575 Mount Pleasant Rd","w":"One Michelin star (2026 Guide) — Japanese","web":"https://kapposato.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Kappo%20Sato%2C%20575%20Mount%20Pleasant%20Rd%2C%20Toronto"},{"n":"Osteria Giulia","c":"Restaurant","t":"No","l":"134 Avenue Rd","w":"One Michelin star (2026 Guide) — Italian","web":"http://osteriagiulia.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Osteria%20Giulia%2C%20134%20Avenue%20Rd%2C%20Toronto"},{"n":"Quetzal","c":"Restaurant","t":"No","l":"419 College St","w":"One Michelin star (2026 Guide) — Mexican","web":"https://www.quetzaltoronto.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Quetzal%2C%20419%20College%20St%2C%20Toronto"},{"n":"Restaurant 20 Victoria","c":"Restaurant","t":"No","l":"20 Victoria St, Unit 100","w":"One Michelin star (2026 Guide) — Contemporary","web":"http://20victoria.com/","map":"https://www.google.com/maps/search/?api=1\u0026query=Restaurant%2020%20Victoria%2C%2020%20Victoria%20St%2C%20Unit%20100%2C%20Toronto"},{"n":"Shoushin","c":"Restaurant","t":"No","l":"3328 Yonge St","w":"One Michelin star (2026 Guide) — Japanese / sushi","web":"http://www.shoushin.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Shoushin%2C%203328%20Yonge%20St%2C%20Toronto"},{"n":"Sushi Masaki Saito","c":"Restaurant","t":"No","l":"88 Avenue Rd","w":"One Michelin star (2026 Guide) — Japanese / sushi","web":"http://masakisaito.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=Sushi%20Masaki%20Saito%2C%2088%20Avenue%20Rd%2C%20Toronto"},{"n":"The Pine","c":"Restaurant","t":"No","l":"⚠️ 7535 County Rd 9, Creemore","w":"⚠️ Outside Toronto (Creemore) — One Michelin star (2026 Guide) — Contemporary / Chinese-inspired","web":"http://thepinecreemore.ca/","map":"https://www.google.com/maps/search/?api=1\u0026query=The%20Pine%2C%207535%20County%20Rd%209%2C%20Creemore"}];
+const COORDS = {"Milos":[43.6500056,-79.3811696],"Mademoiselle":[43.6444753,-79.3991963],"Noyaa":[43.6430878,-79.3949511],"Silent H":[43.6446963,-79.3962109],"Kasa Moto":[43.6705829,-79.3927546],"The Powder Room":[43.6705024,-79.3937754],"Soluna":[43.64957,-79.39427],"Nobu":[43.6455713,-79.3906187],"Louix Louis":[43.6497715,-79.3803057],"Akira Back":[43.6432578,-79.3911749],"Chubby\u0027s Jamaican Kitchen":[43.64531,-79.40068],"7 Paintings":[43.671796,-79.3774179],"Le Petit Chef":[43.6406069,-79.3887464],"The Ballroom Bowl Yorkville":[43.6720456,-79.3707105],"Secret Society":[43.6603423,-79.4149529],"Sushi Okeya Kyujiro":[43.67078,-79.3914],"Onoir Toronto":[43.6684378,-79.3820595],"The Perfect Bite":[43.6496,-79.3953],"Pottery Dream":[43.676601,-79.3568394],"Brasserie Côte":[43.6657423,-79.4083037],"Bar Eugenie":[43.6626189,-79.4043132],"Takja BBQ":[43.65359,-79.42739],"Gyopo":[43.6497664,-79.4306624],"Tatsuro\u0027s":[43.6645766,-79.3249687],"Pasta Privato":[43.6478902,-79.3734082],"Conejo Negro":[43.6542657,-79.4233034],"Woodlyns":[43.7001,-79.42841],"Bellis":[43.6652291,-79.4107514],"Casa Rubia":[43.6556508,-79.4098972],"ANIML":[43.64407,-79.39631],"Myth":[43.645138,-79.3973632],"Restaurant Pearl Morissette":[43.1561368,-79.3562924],"aKin":[43.649008,-79.374789],"Alo":[43.6485014,-79.3959394],"DaNico":[43.6567579,-79.4075464],"Don Alfonso 1890":[43.6409434,-79.3757194],"Edulis":[43.6419685,-79.4065527],"Enigma Yorkville":[43.6689,-79.3906],"Kaiseki Yu-zen Hashimoto":[43.726424,-79.3350516],"Kappo Sato":[43.7034623,-79.3879871],"Osteria Giulia":[43.6743445,-79.3965625],"Quetzal":[43.6565,-79.4062],"Restaurant 20 Victoria":[43.650047,-79.3771739],"Shoushin":[43.7314478,-79.4040987],"Sushi Masaki Saito":[43.6723012,-79.3956149],"The Pine":[44.3249085,-80.1340547]};
+const EXTRA = {
+"Milos": {"cu":"Greek","d":["Milos Special (fried zucchini & eggplant with tzatziki)","Grilled octopus","Whole fish baked in sea salt","Baklava"],"b":"https://www.opentable.ca/r/estiatorio-milos-toronto"},
+"Mademoiselle": {"cu":"Seafood","d":["Seafood tower","Lobster spaghetti","Lobster mac and cheese","Tomahawk steak"],"b":"https://www.opentable.ca/r/mademoiselle-raw-bar-and-grill-toronto-2"},
+"Noyaa": {"cu":"Asian fusion","d":["Spicy tuna maki with kimchi granita","Saffron Noyaa risotto","Dim sum and sushi"],"b":"https://www.opentable.ca/r/noyaa-toronto"},
+"Silent H": {"cu":"Mexican","d":["Tacos olvidados de camarón","Cachetadas de rib-eye","Tostadas"],"b":"https://www.opentable.ca/r/silent-h-toronto"},
+"Kasa Moto": {"cu":"Japanese","d":["Salmon oshi","Lobster roll","Black cod","Shrimp garlic noodles"],"b":"https://www.opentable.ca/r/kasa-moto-toronto"},
+"The Powder Room": {"cu":"Cocktail bar","d":["Wagyu Pups","Tuna crudo","Feta melon mosaic","Birthday Suit cocktail"],"b":null},
+"Soluna": {"cu":"Latin","d":["Eggplant dish (the most-praised plate)","Lamb chops","Passion fruit tarte"],"b":"https://www.opentable.ca/r/soluna-toronto"},
+"Nobu": {"cu":"Japanese","d":["Black cod miso","Rock shrimp tempura","Crispy rice with spicy tuna","Yellowtail jalapeño"],"b":null},
+"Louix Louis": {"cu":"French","d":["Clam chowder with caviar","Beef Wellington","Roast chicken with truffle jus","Royal Brunch"],"b":"https://www.opentable.ca/r/louix-louis-toronto"},
+"Akira Back": {"cu":"Japanese","d":["Tuna pizza","AB wagyu tacos","Jeju Domi","King crab fried rice"],"b":"https://www.opentable.ca/r/akira-back-toronto"},
+"Chubby's Jamaican Kitchen": {"cu":"Caribbean","d":["Jerk chicken","Curry goat","Oxtail stew","Saltfish fritters"],"b":"https://www.opentable.ca/r/chubbys-jamaican-kitchen-toronto"},
+"Brasserie Côte": {"cu":"French","d":["Steak frites","Chef's charcuterie","Plats du jour (ask in the evening)"],"b":null},
+"Bar Eugenie": {"cu":"Contemporary","d":["Sourdough bread","Argentine red shrimp","House-made pasta","Milk punch on tap"],"b":null},
+"Takja BBQ": {"cu":"Korean","d":["Dry-aged beef grilled tableside","Banchan (order extra veg sides)","Sweet potato bingsoo","Chosun Fashioned cocktail"],"b":"https://www.opentable.ca/r/takja-bbq-toronto"},
+"Gyopo": {"cu":"Korean","d":["Perilla makgeolli","Earl grey makgeolli","Korean BBQ bites"],"b":"https://www.opentable.ca/r/gyopo-brewing-toronto"},
+"Tatsuro's": {"cu":"Japanese","d":["Karaage moffle (mochi waffle with fried chicken)","Wafu carbonara","Shokupan toast"],"b":null,"walkin":true},
+"Pasta Privato": {"cu":"Italian","d":["8-course pasta tasting menu ($125)","Tajarin","Agnolotti"],"b":"https://www.opentable.ca/r/pasta-privato-toronto"},
+"Conejo Negro": {"cu":"Caribbean","d":["Fried chicken with jicama-papaya slaw","Cornbread","Macaroni pie","Tres leches"],"b":"https://www.opentable.ca/r/conejo-negro-toronto"},
+"Woodlyns": {"cu":"Chinese","d":["Matzo ball wonton soup","Pastrami sandwich","Pastrami fried rice","Chicken liver toast"],"b":"https://www.opentable.ca/r/woodlyns-toronto"},
+"Bellis": {"cu":"Italian","d":["Bellis rigatoni (vodka sauce with miso)","Toma-Toast","Torched duck tataki"],"b":"https://www.opentable.ca/r/bellis-toronto"},
+"Casa Rubia": {"cu":"Spanish","d":["Rubia Gallega bone-in ribeye","Wood-fired suckling pig","Whole roasted turbot","House chorizo"],"b":null},
+"ANIML": {"cu":"Steakhouse","d":["Signature pastrami","Wagyu beef short ribs","Tomahawk steak","Caviar trio"],"b":"https://www.opentable.ca/r/animl-toronto"},
+"Myth": {"cu":"Greek","d":["Meze dips","Grilled octopus","Tomahawk steak"],"b":"https://www.opentable.ca/r/myth-toronto"},
+"Restaurant Pearl Morissette": {"cu":"Contemporary","d":["Farm-driven tasting menu that changes daily","Scallop","Halibut"],"b":"https://www.exploretock.com/pearlmorissette"},
+"aKin": {"cu":"Asian fusion","d":["Lobster cheung fun","Char siu bao with Iberico","Grilled langoustine with silver needle noodles"],"b":"https://www.opentable.ca/r/akin-toronto"},
+"Alo": {"cu":"French","d":["Surprise tasting menu","Koshihikari risotto with dashi & lobster","Hudson Valley duck"],"b":"https://www.opentable.ca/r/alo-restaurant"},
+"DaNico": {"cu":"Italian","d":["Basil bottoni with smoked burrata","Wild Pacific crab with olive coulis"],"b":"https://www.opentable.ca/r/danico-toronto"},
+"Don Alfonso 1890": {"cu":"Italian","d":["Seared Muscovy duck","Vermicelli with mackerel & pine nuts","Honey-glazed porchetta","Tiramisu"],"b":"https://www.opentable.ca/r/don-alfonso-1890-toronto"},
+"Edulis": {"cu":"Mediterranean","d":["Seasonal seafood tasting menu","Quebec snow crab with fennel","Mahone Bay scallops"],"b":"https://www.opentable.com/r/edulis-restaurant"},
+"Enigma Yorkville": {"cu":"Contemporary","d":["8-course blind tasting menu (dishes are a surprise)"],"b":"https://www.opentable.ca/r/enigma-yorkville-toronto"},
+"Kaiseki Yu-zen Hashimoto": {"cu":"Japanese","d":["8-course seasonal kaiseki","Sashimi","Miyazaki wagyu","Every table is a private room"],"b":null},
+"Kappo Sato": {"cu":"Japanese","d":["Chef's counter menu by Takeshi Sato, most fish flown in from Japan"],"b":null},
+"Osteria Giulia": {"cu":"Italian","d":["Focaccia di Recco (stracchino flatbread)","Ligurian pasta","Seafood"],"b":"https://www.opentable.ca/r/osteria-giulia-toronto"},
+"Quetzal": {"cu":"Mexican","d":["Secreto al pastor with charred pineapple","Lamb barbacoa in blue masa tortillas","Amberjack aguachile","Memela with quesillo"],"b":"https://www.opentable.ca/r/quetzal-toronto"},
+"Restaurant 20 Victoria": {"cu":"Contemporary","d":["Seasonal tasting menu","Smoked beets with oyster cream","Grilled fish with beurre blanc"],"b":null},
+"Shoushin": {"cu":"Japanese","d":["Edomae omakase","Nigiri with a two-rice blend","Rare sakes"],"b":"https://www.opentable.ca/r/shoushin-toronto"},
+"Sushi Masaki Saito": {"cu":"Japanese","d":["Edomae omakase","Botan shrimp with uni","Toro with white truffle"],"b":"https://www.exploretock.com/sushimasakisaito","stars":2},
+"The Pine": {"cu":"Chinese","d":["Tea egg","Sichuan dry-fried string beans","Carrot jiaozi","Yu Xiang eggplant"],"b":null},
+"7 Paintings": {"cu":"Dinner show"},
+"Le Petit Chef": {"cu":"Dinner show"},
+"The Ballroom Bowl Yorkville": {"cu":"Activity"},
+"Secret Society": {"cu":"Dinner show"},
+"Sushi Okeya Kyujiro": {"cu":"Dinner show"},
+"Onoir Toronto": {"cu":"Dinner show"},
+"The Perfect Bite": {"cu":"Dinner show"},
+"Pottery Dream": {"cu":"Activity"}
+}
+;
+const KEY_TRIED = "toronto-list-tried-v1";
+const KEY_ADDED = "toronto-list-added-v1";
+const CENTER = [43.6613, -79.3832]; // Yonge & College
+const GROUPS = {
+  "Asian": ["japanese", "korean", "chinese", "asian", "thai", "vietnamese", "indian", "sushi", "ramen", "dim sum", "filipino", "malaysian"],
+  "European": ["italian", "french", "greek", "spanish", "mediterranean", "portuguese", "german", "british", "pizza", "pasta"],
+  "Latin & Caribbean": ["mexican", "latin", "caribbean", "jamaican", "peruvian", "brazilian", "cuban", "taco"],
+  "Steak & seafood": ["steak", "seafood", "oyster", "bbq", "grill"],
+  "Modern & bars": ["contemporary", "cocktail", "bar", "lounge", "wine", "fusion", "american", "brunch", "cafe"],
+  "Shows & activities": ["dinner show", "activity", "show", "class", "bowling"]
+};
+const GROUP_ORDER = Object.keys(GROUPS);
+function groupOf(p) {
+  const c = norm(p.cu || "");
+  if (c) for (const g of GROUP_ORDER) if (GROUPS[g].some(k => c.includes(k))) return g;
+  return p.kind === "Thing to do" ? "Shows & activities" : "Other";
+}
+
+function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function norm(s) { return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function mapsUrl(name, addr) { return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + ", " + addr + (/toronto|ontario|, on\b/i.test(addr) ? "" : ", Toronto")); }
+function bookLabel(url) { return /opentable/.test(url) ? "Book on OpenTable" : /exploretock/.test(url) ? "Book on Tock" : "Book a table"; }
+
+const base = RAW.map(r => {
+  const segs = r.w.replace(/⚠️\s*/g, "").split(/\s+—\s+/);
+  let stars = 0, away = null, detail = null; const keep = [];
+  for (const s of segs) {
+    let m;
+    if ((m = s.match(/^(One|Two|Three) Michelin stars? \(2026 Guide\)$/))) { stars = { One: 1, Two: 2, Three: 3 }[m[1]]; continue; }
+    if (/^#\d+ in the .*video$/.test(s)) continue;
+    if ((m = s.match(/^Outside Toronto \((.+)\)$/))) { away = m[1]; continue; }
+    if (/^(from )?\$/.test(s)) { detail = cap(s); continue; }
+    keep.push(s);
+  }
+  const x = EXTRA[r.n] || {};
+  return { id: r.n, name: r.n, kind: r.c, triedDefault: r.t === "Yes", where: r.l.replace(/⚠️\s*/g, ""),
+    what: cap(keep.join(", ")), detail, stars: x.stars || stars, away, web: r.web, map: r.map, ll: COORDS[r.n] || null,
+    cu: x.cu || "", dishes: x.d || [], book: x.b || (r.c === "Thing to do" ? r.web : null), walkin: !!x.walkin, mine: false };
+});
+
+let added = load(KEY_ADDED, []).map(p => Object.assign({ cu: "", dishes: [] }, p));
+let tried = load(KEY_TRIED, {});
+const all = () => base.concat(added);
+const isTried = p => (p.id in tried ? tried[p.id] : !!p.triedDefault);
+const state = { kind: null, tried: null, cu: "", q: "", open: null };
+
+function matches(p, skipCu) {
+  if (state.kind && p.kind !== state.kind) return false;
+  if (state.tried === "yes" && !isTried(p)) return false;
+  if (state.tried === "no" && isTried(p)) return false;
+  if (!skipCu && state.cu && groupOf(p) !== state.cu) return false;
+  if (state.q) {
+    const hay = norm([p.name, p.cu, p.what, p.where, p.dishes.join(" "), p.detail || ""].join(" "));
+    if (!norm(state.q).split(/\s+/).every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+
+function fillCuisines() {
+  const sel = document.getElementById("cuisine");
+  const counts = {};
+  all().filter(p => matches(p, true)).forEach(p => { const g = groupOf(p); counts[g] = (counts[g] || 0) + 1; });
+  const list = GROUP_ORDER.concat("Other").filter(g => counts[g]);
+  if (state.cu && !counts[state.cu]) state.cu = "";
+  sel.innerHTML = `<option value="">All cuisines</option>` + list.map(c => `<option value="${esc(c)}"${c === state.cu ? " selected" : ""}>${esc(c)} (${counts[c]})</option>`).join("");
+  sel.classList.toggle("on", !!state.cu);
+  const all_cu = [...new Set(all().map(p => p.cu).filter(Boolean))].sort();
+  document.getElementById("cuList").innerHTML = all_cu.map(c => `<option value="${esc(c)}">`).join("");
+}
+
+function tile(p) {
+  const t = isTried(p), open = state.open === p.id;
+  const sub = [p.cu ? `<b>${esc(p.cu)}</b>` : "", p.stars ? `${p.stars} Michelin star${p.stars > 1 ? "s" : ""}` : "", p.away ? `in ${esc(p.away)}` : ""].filter(Boolean).join(" · ");
+  let body = "";
+  if (open) {
+    const tags = [];
+    if (p.mine) tags.push("Added by you");
+    let book = "";
+    if (p.walkin) book = `<span class="walkin">Walk-in only, no reservations</span>`;
+    else if (p.book) book = `<a class="add" href="${esc(p.book)}" target="_blank" rel="noopener">${p.kind === "Thing to do" ? "Book tickets" : bookLabel(p.book)}</a>`;
+    else if (p.web) book = `<a class="add" href="${esc(p.web)}" target="_blank" rel="noopener">Book on their website</a>`;
+    body = `<div class="body">
+      <div>
+        ${p.what ? `<p>${esc(p.what)}</p>` : ""}
+        ${p.detail ? `<p class="price">${esc(p.detail)}</p>` : ""}
+        ${p.dishes.length ? `<div class="label">Best dishes</div><ul class="dishes">${p.dishes.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
+      </div>
+      <div>
+        <div class="label">Where</div>
+        <p class="addr"><a href="${esc(p.map)}" target="_blank" rel="noopener">${esc(p.where)}</a></p>
+        ${tags.map(x => `<span class="tag">${esc(x)}</span>`).join("")}
+      </div>
+      <div class="actions">
+        ${book}
+        ${p.web && p.book !== p.web ? `<a class="ghost" href="${esc(p.web)}" target="_blank" rel="noopener">Website &amp; menu</a>` : ""}
+        ${p.ll ? `<button class="ghost" data-fly="${esc(p.id)}">Show on map</button>` : (p.mine ? `<button class="ghost" data-pin="${esc(p.id)}">Pin it on the map</button>` : "")}
+        ${p.mine ? `<button class="ghost" data-del="${esc(p.id)}">Remove</button>` : ""}
+      </div>
+    </div>`;
+  }
+  return `<article class="tile${open ? " open" : ""}" data-tile="${esc(p.id)}">
+    <div class="head" data-toggle="${esc(p.id)}">
+      <div class="txt"><span class="name">${esc(p.name)}</span>${sub ? `<span class="cu">${sub}</span>` : ""}</div>
+      <button class="heart" data-id="${esc(p.id)}" aria-pressed="${t}" title="${t ? "Tried" : "Not tried yet"}" aria-label="${t ? "Tried" : "Not tried yet"}">${t ? "♥" : "♡"}</button>
+    </div>${body}
+  </article>`;
+}
+
+const PIN_COLORS = { "Restaurant": "#D94F84", "Thing to do": "#F0956A" };
+function pinSvg(color, tried, w) {
+  w = w || 28; const h = Math.round(w * 38 / 28);
+  const inner = tried
+    ? `<path d="M14 18.6l-4.3-4.1a2.7 2.7 0 0 1 3.8-3.9l.5.5.5-.5a2.7 2.7 0 0 1 3.8 3.9z" fill="#fff"/>`
+    : `<circle cx="14" cy="13.5" r="4.6" fill="#fff"/>`;
+  return `<svg viewBox="0 0 28 38" width="${w}" height="${h}" aria-hidden="true"><path d="M14 1.2C7.1 1.2 1.6 6.6 1.6 13.4c0 9.2 12.4 23.4 12.4 23.4s12.4-14.2 12.4-23.4C26.4 6.6 20.9 1.2 14 1.2z" fill="${color}" stroke="#fff" stroke-width="1.8"/>${inner}</svg>`;
+}
+let map = null, layer = null; const markers = {};
+function initMap() {
+  document.getElementById("legend").innerHTML =
+    `<span>${pinSvg(PIN_COLORS["Restaurant"], false, 12)}Restaurant</span><span>${pinSvg(PIN_COLORS["Thing to do"], false, 12)}Thing to do</span><span>${pinSvg("#8A6E7A", true, 12)}Tried</span>`;
+  if (!window.L) { document.querySelector(".mapbox").insertAdjacentHTML("beforeend", `<div class="mapnote">The map needs an internet connection to load.</div>`); return; }
+  map = L.map("map", { scrollWheelZoom: false, zoomControl: false, preferCanvas: true, minZoom: 10, maxZoom: 18 }).setView(CENTER, 13);
+  L.control.zoom({ position: "topright" }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  layer = L.layerGroup().addTo(map);
+  map.on("click", e => { if (state.pinFor) placePin([+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]); });
+  drawBase();
+}
+// Base map drawn from OpenStreetMap data shipped beside the page (basemap.json), styled like Google Maps.
+function drawBase() {
+  const toLL = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; };
+  fetch("basemap.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(b => {
+    document.getElementById("map").classList.add("vector");
+    const base = L.layerGroup().addTo(map);
+    const ren = L.canvas({ padding: 0.5 });
+    L.polygon(toLL(b.water), { renderer: ren, stroke: false, fillColor: "#AAD3F5", fillOpacity: 1, interactive: false }).addTo(base);
+    b.islands.forEach(a => L.polygon(toLL(a), { renderer: ren, stroke: false, fillColor: "#F2EFE9", fillOpacity: 1, interactive: false }).addTo(base));
+    b.parks.forEach(a => L.polygon(toLL(a), { renderer: ren, stroke: false, fillColor: "#C9E8C1", fillOpacity: 1, interactive: false }).addTo(base));
+    const roads = [];
+    const add = (list, color, w) => list.forEach(a => roads.push([L.polyline(toLL(a), { renderer: ren, color, weight: w, interactive: false, lineCap: "round", lineJoin: "round" }).addTo(base), w]));
+    add(b.s, "#FFFFFF", 1.6);
+    add(b.p, "#FFFFFF", 3);
+    add(b.m, "#F9D77E", 3.6);
+    const labels = L.layerGroup();
+    b.labels.forEach(([t, la, lo, ang]) => {
+      if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+      L.marker([la, lo], { interactive: false, keyboard: false, icon: L.divIcon({ className: "rlabel", html: `<span style="transform:translate(-50%,-50%) rotate(${ang}deg)">${esc(t)}</span>`, iconSize: [0, 0] }) }).addTo(labels);
+    });
+    const restyle = () => {
+      const z = map.getZoom(), k = Math.max(0.6, Math.pow(1.45, z - 13));
+      roads.forEach(([l, w]) => l.setStyle({ weight: w * k }));
+      if (z >= 14) labels.addTo(map); else labels.remove();
+    };
+    map.on("zoomend", restyle); restyle();
+    map.attributionControl.addAttribution("&copy; OpenStreetMap contributors");
+  }).catch(() => {
+    // Opened as a local file: fall back to street tiles.
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19, attribution: "Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors"
+    }).addTo(map);
+  });
+}
+function toast(msg) {
+  const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 4200);
+}
+function startPin(id) {
+  const p = added.find(x => x.id === id); if (!p || !map) return;
+  state.pinFor = id;
+  const b = document.getElementById("pinbar"); b.querySelector("b").textContent = p.name; b.hidden = false;
+  document.querySelector(".mapbox").classList.add("pinning");
+  document.querySelector(".mapbox").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function stopPin() { state.pinFor = null; document.getElementById("pinbar").hidden = true; document.querySelector(".mapbox").classList.remove("pinning"); }
+function placePin(ll) {
+  const p = added.find(x => x.id === state.pinFor); stopPin(); if (!p) return;
+  p.ll = ll; store(KEY_ADDED, added); state.open = p.id; render(); toast(`${p.name} is pinned on the map.`);
+}
+function drawMap(items) {
+  if (!map) return;
+  layer.clearLayers();
+  for (const k in markers) delete markers[k];
+  for (const p of items) {
+    if (!p.ll) continue;
+    const hot = state.open === p.id;
+    const html = `<div class="gpin${hot ? " hot" : ""}">${pinSvg(PIN_COLORS[p.kind] || PIN_COLORS["Restaurant"], isTried(p))}</div>`;
+    const m = L.marker(p.ll, { icon: L.divIcon({ className: "", html, iconSize: [28, 38], iconAnchor: [14, 37], popupAnchor: [0, -34] }), title: p.name, zIndexOffset: hot ? 1000 : 0 })
+      .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.cu || p.kind)}`);
+    m.on("click", () => { state.open = p.id; render(); const el = document.querySelector(`[data-tile="${CSS.escape(p.id)}"]`); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); });
+    m.addTo(layer); markers[p.id] = m;
+  }
+}
+
+function render() {
+  fillCuisines();
+  const shown = all().filter(p => matches(p));
+  let html = "";
+  for (const [kind, title] of [["Restaurant", "Restaurants"], ["Thing to do", "Things to do"]]) {
+    const g = shown.filter(p => p.kind === kind);
+    if (g.length) html += `<h2>${title}<span>${g.length}</span></h2><div class="grid">${g.map(tile).join("")}</div>`;
+  }
+  document.getElementById("list").innerHTML = html || `<p class="empty">Nothing matches. Try another filter or search.</p>`;
+  drawMap(shown);
+}
+
+document.querySelector(".bar").addEventListener("click", e => {
+  const b = e.target.closest(".seg button"); if (!b) return;
+  const seg = b.parentElement, f = seg.dataset.f;
+  state[f] = b.dataset.v || null;
+  seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+});
+document.getElementById("cuisine").addEventListener("change", e => { state.cu = e.target.value; render(); });
+document.getElementById("q").addEventListener("input", e => { state.q = e.target.value.trim(); render(); });
+document.getElementById("list").addEventListener("click", e => {
+  const h = e.target.closest(".heart");
+  if (h) { const p = all().find(x => x.id === h.dataset.id); tried[p.id] = !isTried(p); store(KEY_TRIED, tried); render(); return; }
+  const fly = e.target.closest("[data-fly]");
+  if (fly && map) { const m = markers[fly.dataset.fly]; if (m) { map.flyTo(m.getLatLng(), 16, { duration: 0.6 }); m.openPopup(); if (window.innerWidth <= 1000) document.querySelector(".mapbox").scrollIntoView({ behavior: "smooth" }); } return; }
+  const pin = e.target.closest("[data-pin]");
+  if (pin) { startPin(pin.dataset.pin); return; }
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    const p = added.find(x => x.id === del.dataset.del); if (!p) return;
+    if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = "Tap again to remove"; setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = "Remove"; } }, 3000); return; }
+    added = added.filter(x => x !== p); delete tried[p.id]; state.open = null; store(KEY_ADDED, added); store(KEY_TRIED, tried); render(); toast(`${p.name} was removed.`);
+    return;
+  }
+  if (e.target.closest("a")) return;
+  const tg = e.target.closest("[data-toggle]");
+  if (tg) {
+    const id = tg.dataset.toggle;
+    state.open = state.open === id ? null : id;
+    render();
+    const p = all().find(x => x.id === id);
+    if (state.open && map && p.ll) map.panTo(p.ll, { animate: true });
+  }
+});
+
+const dlg = document.getElementById("dlg"), form = document.getElementById("addForm"), note = document.getElementById("fNote"), saveBtn = document.getElementById("saveBtn");
+const kindSeg = document.getElementById("fKindSeg"), kindInput = document.getElementById("fKind");
+function setKind(v) { kindInput.value = v; kindSeg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v)); document.querySelector('label[for="fCu"]').textContent = v === "Thing to do" ? "Kind of activity" : "Cuisine"; document.getElementById("fCu").placeholder = v === "Thing to do" ? "e.g. Dinner show, Activity" : "e.g. Italian, Japanese, Thai"; }
+kindSeg.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setKind(b.dataset.v); });
+document.getElementById("addBtn").onclick = () => { form.reset(); setKind(state.kind || "Restaurant"); note.textContent = ""; saveBtn.disabled = false; dlg.showModal(); if (window.innerWidth > 560) document.getElementById("fName").focus(); };
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+document.getElementById("cancelBtn").onclick = () => dlg.close();
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (saveBtn.disabled) return;
+  const name = document.getElementById("fName").value.trim();
+  const addr = document.getElementById("fAddr").value.trim();
+  if (!name || !addr) return;
+  if (all().some(p => norm(p.name) === norm(name))) { note.textContent = `${name} is already on your list.`; return; }
+  saveBtn.disabled = true; note.textContent = "Saving…";
+  let ll = null;
+  try {
+    const q = addr + (/toronto|ontario|, on\b/i.test(addr) ? "" : ", Toronto, Ontario");
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ca&q=" + encodeURIComponent(q), { signal: ctl.signal });
+    const j = await r.json();
+    if (j[0]) ll = [+j[0].lat, +j[0].lon];
+  } catch (err) {}
+  const web = document.getElementById("fWeb").value.trim() || null;
+  const p = { id: "u" + Date.now(), name, kind: document.getElementById("fKind").value, where: addr,
+    cu: cap(document.getElementById("fCu").value.trim()), what: cap(document.getElementById("fWhat").value.trim()),
+    dishes: document.getElementById("fDish").value.split(",").map(s => cap(s.trim())).filter(Boolean),
+    detail: null, stars: 0, away: null, web, book: null, map: mapsUrl(name, addr), ll, mine: true, triedDefault: false };
+  added.push(p); store(KEY_ADDED, added);
+  saveBtn.disabled = false;
+  dlg.close();
+  state.open = p.id;
+  render();
+  if (ll) toast(`${name} is saved and pinned.`);
+  else if (map) { startPin(p.id); toast(`${name} is saved. Tap the map where it is to drop its pin.`); }
+  else toast(`${name} is saved.`);
+});
+
+document.getElementById("pinCancel").addEventListener("click", e => { e.stopPropagation(); stopPin(); });
+initMap();
+render();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#addForm input:not([type=hidden])').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
