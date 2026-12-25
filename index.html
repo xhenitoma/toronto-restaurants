@@ -482,7 +482,8 @@ function render() {
   const shown = all().filter(p => matches(p));
   let html = "";
   for (const [kind, title] of [["Restaurant", "Restaurants"], ["Thing to do", "Things to do"]]) {
-    const g = shown.filter(p => p.kind === kind);
+    const az = n => norm(n);
+    const g = shown.filter(p => p.kind === kind).sort((a, b) => az(a.name).localeCompare(az(b.name), "en", { numeric: true }));
     if (g.length) html += `<h2>${title}<span>${g.length}</span></h2><div class="grid">${g.map(tile).join("")}</div>`;
   }
   document.getElementById("list").innerHTML = (html || `<p class="empty">Nothing matches. Try another filter or search.</p>`) + `<div class="copybar"><button type="button" class="ghost" id="copyTried">Copy my tried list</button><textarea id="copyOut" readonly hidden aria-label="Your tried list"></textarea></div>`;
